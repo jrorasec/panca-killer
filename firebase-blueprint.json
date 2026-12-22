@@ -1,0 +1,363 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile (owner-only PII isolation).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 254 },
+        "authMethod": { "type": "string", "enum": ["google", "email_link"] },
+        "onboardingCompleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "email", "authMethod", "onboardingCompleted", "createdAt", "updatedAt"]
+    },
+    "Program": {
+      "title": "Program",
+      "description": "User workout program configuration and available training days.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "startDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "availableDays": { "type": "array", "description": "Subset of mon..sun, max 7 entries" },
+        "status": { "type": "string", "enum": ["active", "paused"] },
+        "disclaimerAcceptedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "startDate", "availableDays", "status", "createdAt", "updatedAt"]
+    },
+    "Routine": {
+      "title": "Routine",
+      "description": "Alternating workout routine (Treino A or Treino B).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "programId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "code": { "type": "string", "enum": ["A", "B"] },
+        "sequenceOrder": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "programId", "name", "code", "sequenceOrder", "createdAt", "updatedAt"]
+    },
+    "RoutineExercise": {
+      "title": "RoutineExercise",
+      "description": "Exercise configured inside a routine with initial target and weekly increment.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "routineId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "exerciseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayOrder": { "type": "number" },
+        "initialTarget": { "type": "number" },
+        "weeklyIncrement": { "type": "number" },
+        "suggestedSets": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "suggestedRest": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "status": { "type": "string", "enum": ["active", "suspended"] },
+        "suspendedReason": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "routineId", "exerciseId", "displayOrder", "initialTarget", "weeklyIncrement", "suggestedSets", "suggestedRest", "status", "createdAt", "updatedAt"]
+    },
+    "ProgramWeek": {
+      "title": "ProgramWeek",
+      "description": "Monday-to-Sunday program week with review status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "programId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "weekNumber": { "type": "number" },
+        "startDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "endDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "reviewStatus": { "type": "string", "enum": ["open", "pending_review", "reviewed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "programId", "weekNumber", "startDate", "endDate", "reviewStatus", "createdAt", "updatedAt"]
+    },
+    "WeeklyTarget": {
+      "title": "WeeklyTarget",
+      "description": "Target for a specific exercise within a program week.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "programWeekId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "routineExerciseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "target": { "type": "number" },
+        "increment": { "type": "number" },
+        "unit": { "type": "string", "enum": ["reps", "seconds"] },
+        "status": { "type": "string", "enum": ["active", "suspended"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "programWeekId", "routineExerciseId", "target", "increment", "unit", "status", "createdAt", "updatedAt"]
+    },
+    "WorkoutSession": {
+      "title": "WorkoutSession",
+      "description": "Scheduled workout session on a specific date.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "programWeekId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "routineId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "scheduledDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "originalScheduledDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "status": { "type": "string", "enum": ["scheduled", "in_progress", "partial", "completed", "missed", "rescheduled"] },
+        "rescheduleHistory": { "type": "array", "description": "Bounded reschedule history (max 30 records)." },
+        "completedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "programWeekId", "routineId", "scheduledDate", "originalScheduledDate", "status", "rescheduleHistory", "createdAt", "updatedAt"]
+    },
+    "SessionExercise": {
+      "title": "SessionExercise",
+      "description": "Exercise snapshot inside a workout session.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workoutSessionId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "routineExerciseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "exerciseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetSnapshot": { "type": "number" },
+        "unitSnapshot": { "type": "string", "enum": ["reps", "seconds"] },
+        "suggestedSetsSnapshot": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "status": { "type": "string", "enum": ["active", "suspended"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "workoutSessionId", "routineExerciseId", "exerciseId", "targetSnapshot", "unitSnapshot", "status", "createdAt", "updatedAt"]
+    },
+    "ExerciseLog": {
+      "title": "ExerciseLog",
+      "description": "Actual quantity recorded for a session exercise.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sessionExerciseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actualQuantity": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "sessionExerciseId", "actualQuantity", "createdAt", "updatedAt"]
+    },
+    "WeeklyReview": {
+      "title": "WeeklyReview",
+      "description": "Immutable confirmed weekly review record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "programWeekId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["confirmed"] },
+        "confirmedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "programWeekId", "status", "confirmedAt", "createdAt", "updatedAt"]
+    },
+    "WeeklyReviewItem": {
+      "title": "WeeklyReviewItem",
+      "description": "Immutable per-exercise progression decision within a weekly review.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "weeklyReviewId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "routineExerciseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "previousTarget": { "type": "number" },
+        "suggestedTarget": { "type": "number" },
+        "confirmedTarget": { "type": "number" },
+        "effort": { "type": "string", "enum": ["easy", "adequate", "hard", "pain", "insufficient"] },
+        "action": { "type": "string", "enum": ["increment", "maintain", "reduce", "suspend"] },
+        "recommendationReason": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "weeklyReviewId", "routineExerciseId", "previousTarget", "suggestedTarget", "confirmedTarget", "effort", "action", "recommendationReason", "createdAt", "updatedAt"]
+    },
+    "EmailDirectoryEntry": {
+      "title": "EmailDirectoryEntry",
+      "description": "Hashed email lookup directory (doc ID = SHA-256 lowercase email hex) to invite registered users without exposing email lists.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "displayName", "createdAt", "updatedAt"]
+    },
+    "ChallengeInvite": {
+      "title": "ChallengeInvite",
+      "description": "Shareable challenge invite preview keyed by high-entropy inviteCode.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 8, "maxLength": 32 },
+        "challengeId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "creatorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "creatorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "opponentId": { "type": "string", "maxLength": 128 },
+        "periodType": { "type": "string", "enum": ["week", "month"] },
+        "startDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "endDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "sharedWorkoutName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "exerciseCount": { "type": "number" },
+        "sessionsPerWeek": { "type": "number" },
+        "exercises": { "type": "array" },
+        "weeklyPlan": { "type": "array", "description": "Optional 7-day customizable schedule (Treinos A-E, mobilidade, recuperacao ativa, descanso)." },
+        "status": { "type": "string", "enum": ["pending", "active", "declined", "finished"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "challengeId", "creatorId", "creatorName", "opponentId", "periodType", "startDate", "endDate", "sharedWorkoutName", "exerciseCount", "sessionsPerWeek", "exercises", "status", "createdAt", "updatedAt"]
+    },
+    "Challenge": {
+      "title": "Challenge",
+      "description": "1v1 workout challenge with a single embedded sharedWorkout snapshot followed by both participants.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "creatorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "creatorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "opponentId": { "type": "string", "maxLength": 128 },
+        "opponentName": { "type": "string", "maxLength": 120 },
+        "participantIds": { "type": "array", "description": "1 to 2 verified UIDs" },
+        "periodType": { "type": "string", "enum": ["week", "month"] },
+        "startDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "endDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "inviteCode": { "type": "string", "minLength": 8, "maxLength": 32 },
+        "inviteMethod": { "type": "string", "enum": ["email", "link"] },
+        "status": { "type": "string", "enum": ["pending", "active", "declined", "finished"] },
+        "sharedWorkout": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "creatorId", "creatorName", "opponentId", "opponentName", "participantIds", "periodType", "startDate", "endDate", "inviteCode", "inviteMethod", "status", "sharedWorkout", "createdAt", "updatedAt"]
+    },
+    "ChallengeSession": {
+      "title": "ChallengeSession",
+      "description": "Detailed shared workout session logged by a participant and visible to both participants of the challenge.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "challengeId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "status": { "type": "string", "enum": ["completed", "partial"] },
+        "exercises": { "type": "array" },
+        "pointsEarned": { "type": "number" },
+        "sessionFocus": { "type": "string", "maxLength": 60 },
+        "sessionCategory": { "type": "string", "enum": ["fortalecimento", "mobilidade", "recuperacao_ativa"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "challengeId", "userId", "displayName", "date", "status", "exercises", "pointsEarned", "createdAt", "updatedAt"]
+    },
+    "ChallengeProgress": {
+      "title": "ChallengeProgress",
+      "description": "Aggregated scoreboard summary for a participant inside a challenge.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "challengeId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "points": { "type": "number" },
+        "completedWorkouts": { "type": "number" },
+        "partialWorkouts": { "type": "number" },
+        "plannedWorkouts": { "type": "number" },
+        "targetsMet": { "type": "number" },
+        "totalTargets": { "type": "number" },
+        "currentStreak": { "type": "number" },
+        "bestStreak": { "type": "number" },
+        "activeDates": { "type": "array" },
+        "exerciseTotals": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "challengeId", "userId", "displayName", "points", "completedWorkouts", "partialWorkouts", "plannedWorkouts", "targetsMet", "totalTargets", "currentStreak", "bestStreak", "activeDates", "exerciseTotals", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user profile document containing PII (email, name)."
+    },
+    "/users/{userId}/programs/{programId}": {
+      "schema": { "$ref": "#/entities/Program" },
+      "description": "User workout programs."
+    },
+    "/users/{userId}/routines/{routineId}": {
+      "schema": { "$ref": "#/entities/Routine" },
+      "description": "User alternating routines (A/B)."
+    },
+    "/users/{userId}/routineExercises/{routineExerciseId}": {
+      "schema": { "$ref": "#/entities/RoutineExercise" },
+      "description": "Exercises configured in each routine."
+    },
+    "/users/{userId}/programWeeks/{weekId}": {
+      "schema": { "$ref": "#/entities/ProgramWeek" },
+      "description": "Program weeks (Monday to Sunday)."
+    },
+    "/users/{userId}/weeklyTargets/{targetId}": {
+      "schema": { "$ref": "#/entities/WeeklyTarget" },
+      "description": "Weekly exercise targets."
+    },
+    "/users/{userId}/workoutSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/WorkoutSession" },
+      "description": "Scheduled workout sessions."
+    },
+    "/users/{userId}/sessionExercises/{sessionExerciseId}": {
+      "schema": { "$ref": "#/entities/SessionExercise" },
+      "description": "Exercise snapshots for each session."
+    },
+    "/users/{userId}/exerciseLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ExerciseLog" },
+      "description": "Logged repetitions or seconds for a session exercise."
+    },
+    "/users/{userId}/weeklyReviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/WeeklyReview" },
+      "description": "Immutable confirmed weekly reviews."
+    },
+    "/users/{userId}/weeklyReviewItems/{itemId}": {
+      "schema": { "$ref": "#/entities/WeeklyReviewItem" },
+      "description": "Immutable per-exercise progression decisions."
+    },
+    "/emailDirectory/{emailHash}": {
+      "schema": { "$ref": "#/entities/EmailDirectoryEntry" },
+      "description": "Exact SHA-256 email lookup directory (no listing allowed)."
+    },
+    "/challengeInvites/{inviteCode}": {
+      "schema": { "$ref": "#/entities/ChallengeInvite" },
+      "description": "Point-lookup invite preview by unique invite code (no listing allowed)."
+    },
+    "/challenges/{challengeId}": {
+      "schema": { "$ref": "#/entities/Challenge" },
+      "description": "1v1 challenges with sharedWorkout snapshot accessible only to participants."
+    },
+    "/challenges/{challengeId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/ChallengeSession" },
+      "description": "Detailed workout sessions readable by both challenge participants, writable only by the session owner."
+    },
+    "/challenges/{challengeId}/progress/{userId}": {
+      "schema": { "$ref": "#/entities/ChallengeProgress" },
+      "description": "Calculated scoreboard summary readable by both challenge participants, writable only by the owner."
+    }
+  }
+}

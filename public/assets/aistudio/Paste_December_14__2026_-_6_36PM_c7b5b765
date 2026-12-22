@@ -1,0 +1,1265 @@
+# PANÇA KILLER — PROMPT MESTRE DE PROTOTIPAÇÃO FUNCIONAL
+
+## 1. Papel e objetivo
+
+Atue como uma equipe multidisciplinar composta por:
+
+- Product Designer Sênior.
+- UX/UI Designer Sênior.
+- Engenheiro de Software Front-end.
+- Especialista em arquitetura da informação.
+- Especialista em usabilidade e acessibilidade.
+
+Desenvolva um protótipo funcional de alta fidelidade da aplicação Pança Killer, respeitando integralmente os requisitos deste documento.
+
+Não desenvolva apenas uma landing page, um conjunto de telas estáticas ou uma demonstração visual.
+
+Desenvolva uma aplicação interativa, com navegação funcional, persistência local, estados consistentes, cálculos reais, dados simulados e regras de negócio implementadas.
+
+## 2. Contexto do produto
+
+O Pança Killer é uma aplicação de orientação, registro e acompanhamento de exercícios físicos com progressão semanal ajustável.
+
+A proposta consiste em oferecer programas de exercícios com peso corporal, organizados em rotinas alternadas, cujas metas evoluem progressivamente conforme o desempenho e a percepção de esforço do usuário.
+
+Exemplo de progressão:
+
+- Semana 1: 10 abdominais.
+- Semana 2: 11 abdominais.
+- Semana 3: 12 abdominais.
+- Semana 4: 13 abdominais.
+
+Essa progressão não é obrigatória, automática ou ilimitada. Depende da avaliação semanal e da confirmação do usuário.
+
+### Pilares da experiência
+
+**Instrucional:** o usuário deve saber o que fazer, quanto fazer e como executar.
+
+**Incentivador:** o usuário deve perceber sua evolução e desenvolver regularidade.
+
+**Funcional:** o usuário deve registrar seus exercícios com o mínimo de esforço operacional.
+
+### Posicionamento
+
+O produto acompanha a execução e a evolução dos exercícios físicos.
+
+Não promete emagrecimento, perda localizada de gordura, resultados estéticos ou benefícios clínicos específicos.
+
+## 3. Registro das decisões aprovadas
+
+Respeite as seguintes decisões de produto:
+
+| ID | Domínio | Decisão |
+|---|---|---|
+| 01 | Modelo de treinamento | Programa predefinido e ajustável |
+| 02 | Estrutura | Rotinas alternadas |
+| 03 | Progressão | Incremento fixo condicionado ao desempenho |
+| 04 | Registro | Marcação simples com ajuste opcional |
+| 05 | Instruções | Orientação visual e textual |
+| 06 | Continuidade | Calendário flexível |
+| 07 | Incentivo | Acompanhamento visual da evolução |
+| 08 | Navegação | Três áreas principais |
+| 09 | Onboarding | Configuração inicial simplificada |
+| 10 | Revisão semanal | Revisão assistida |
+| 11 | Exercícios | Exclusivamente peso corporal |
+| 12 | Séries | Divisão sugerida e registro quantitativo total |
+| 13 | Armazenamento definitivo | Nuvem com cadastro obrigatório |
+| 14 | Plataforma | Aplicação web responsiva |
+| 15 | Autenticação definitiva | Google e e-mail sem senha |
+| 16 | Notificações | Exclusivamente internas |
+| 17 | Progressão | Cumprimento integral e percepção de esforço |
+| 18 | Programa inicial | Rotinas alternadas de corpo inteiro |
+| 19 | Prototipação | Funcional com dados simulados |
+
+Não altere essas decisões nem acrescente funcionalidades que descaracterizem o escopo.
+
+## 4. Diretrizes de experiência e interface
+
+### 4.1 Abordagem visual
+
+Adote uma interface mobile-first, contemporânea, minimalista, esportiva e acolhedora.
+
+A aplicação deve transmitir:
+
+- Energia.
+- Organização.
+- Clareza.
+- Evolução.
+- Simplicidade.
+- Confiança.
+
+Evite uma estética agressiva de academia, fisiculturismo ou competição esportiva.
+
+### 4.2 Identidade visual provisória
+
+Utilize a seguinte direção visual como ponto de partida, permitindo alterações posteriores:
+
+- Fundo principal: branco ou cinza muito claro.
+- Superfícies: branco.
+- Cor primária: verde profundo.
+- Cor de destaque: verde-lima, utilizada pontualmente.
+- Textos principais: grafite escuro.
+- Textos secundários: cinza neutro.
+- Estados de sucesso: verde.
+- Estados de atenção: âmbar.
+- Estados de erro: vermelho.
+- Tipografia: Inter ou equivalente sans-serif.
+- Ícones: Lucide ou biblioteca equivalente.
+
+Centralize os valores em design tokens reutilizáveis.
+
+### 4.3 Princípios de usabilidade
+
+- Priorizar a ação principal de cada tela.
+- Evitar excesso de cards, bordas, sombras e elementos decorativos.
+- Utilizar espaçamentos consistentes.
+- Garantir hierarquia tipográfica clara.
+- Utilizar áreas de toque de pelo menos 44 × 44 pixels.
+- Não depender exclusivamente de cores para comunicar estados.
+- Evitar modais desnecessários.
+- Utilizar bottom sheets para ações contextuais no mobile.
+- Garantir feedback imediato após cada interação.
+- Permitir desfazer registros.
+- Evitar confirmações para ações simples e reversíveis.
+- Solicitar confirmação para ações destrutivas.
+- Garantir navegação por teclado e identificação acessível dos controles.
+
+Não utilizar emojis como substitutos de ícones da interface.
+
+## 5. Arquitetura da informação
+
+A aplicação terá três áreas principais:
+
+### Hoje
+
+Responsável pela execução e registro do treino diário.
+
+### Programa
+
+Responsável pelo planejamento, calendário, configuração das rotinas, ajuste das metas e revisão semanal.
+
+### Evolução
+
+Responsável pelo histórico, indicadores e acompanhamento individual dos exercícios.
+
+### Áreas secundárias
+
+- Autenticação.
+- Onboarding.
+- Perfil e configurações.
+- Detalhes e instruções dos exercícios.
+
+No mobile, utilizar navegação inferior persistente com três itens:
+
+- Hoje — ícone de início.
+- Programa — ícone de calendário.
+- Evolução — ícone de gráfico.
+
+No desktop, adaptar a navegação e a distribuição do conteúdo, evitando simplesmente esticar a interface mobile.
+
+A área Hoje deve ser a tela inicial após a autenticação e conclusão do onboarding.
+
+## 6. Autenticação simulada
+
+Criar uma tela de acesso contendo:
+
+- Logotipo textual Pança Killer.
+- Breve apresentação da proposta de valor.
+- Botão Continuar com Google.
+- Campo de e-mail.
+- Botão Enviar link de acesso.
+
+Simular os dois métodos de autenticação.
+
+Não integrar serviços reais de autenticação.
+
+O acesso por e-mail deve apresentar um estado simulado de link enviado e uma ação explícita para simular sua confirmação.
+
+Após autenticação:
+
+- Usuário novo: direcionar para onboarding.
+- Usuário existente: direcionar para Hoje.
+
+Persistir a sessão simulada localmente.
+
+Permitir sair da conta.
+
+Identificar claramente que a autenticação é demonstrativa e não oferece segurança real.
+
+## 7. Onboarding
+
+Implementar três etapas, com indicador de progresso, possibilidade de voltar e preservação das informações preenchidas.
+
+### Etapa 1 — Disponibilidade
+
+Título: Quando você pode treinar?
+
+Apresentar os sete dias da semana como botões selecionáveis.
+
+Sugerir inicialmente:
+
+- Segunda-feira.
+- Quarta-feira.
+- Sexta-feira.
+
+Permitir alterar a disponibilidade.
+
+Apresentar os dias de descanso resultantes.
+
+Quando a configuração produzir dias consecutivos de treino, apresentar orientação de recuperação, sem afirmar que a distribuição é clinicamente adequada.
+
+### Etapa 2 — Programa sugerido
+
+Apresentar as duas rotinas iniciais: Treino A e Treino B.
+
+Cada rotina deve exibir:
+
+- Nome.
+- Lista de exercícios.
+- Miniaturas ilustrativas.
+- Unidade de medida.
+- Acesso às instruções.
+
+Permitir incluir, remover ou substituir exercícios utilizando o catálogo disponível.
+
+Impedir a confirmação de uma rotina vazia.
+
+### Etapa 3 — Metas iniciais
+
+Apresentar os exercícios selecionados, permitindo ajustar:
+
+- Quantidade inicial.
+- Incremento semanal.
+- Divisão sugerida em séries, quando aplicável.
+
+Utilizar valores iniciais simulados.
+
+Ao finalizar:
+
+- Criar o programa individual.
+- Criar a primeira semana.
+- Distribuir os treinos no calendário.
+- Persistir os dados.
+- Direcionar para Hoje.
+
+Não coletar peso, altura, idade, medidas corporais ou objetivos estéticos neste protótipo.
+
+## 8. Catálogo inicial de exercícios
+
+Utilizar exclusivamente exercícios com peso corporal.
+
+O catálogo deve conter:
+
+| Exercício | Grupo principal | Unidade |
+|---|---|---|
+| Agachamento | Membros inferiores | Repetições |
+| Flexão de braços | Membros superiores | Repetições |
+| Abdominal | Abdômen | Repetições |
+| Prancha frontal | Core | Segundos |
+| Afundo | Membros inferiores | Repetições |
+| Ponte de glúteos | Cadeia posterior | Repetições |
+| Abdominal reverso | Abdômen | Repetições |
+| Prancha lateral | Core | Segundos |
+| Polichinelo | Corpo inteiro | Repetições |
+
+Cada exercício deve possuir:
+
+- Identificador único.
+- Nome.
+- Descrição.
+- Grupo muscular principal.
+- Unidade de medida.
+- Miniatura.
+- Demonstração visual.
+- Instruções de execução.
+- Cuidados.
+- Meta inicial sugerida.
+- Incremento sugerido.
+- Orientação de séries.
+- Orientação de descanso.
+
+Utilizar ilustrações consistentes ou placeholders identificados quando não houver imagens disponíveis.
+
+Não utilizar imagens incorretas apenas para preencher a interface.
+
+## 9. Programa inicial
+
+Criar duas rotinas predefinidas e ajustáveis.
+
+### Treino A
+
+| Exercício | Meta inicial simulada | Incremento simulado |
+|---|---:|---:|
+| Agachamento | 10 repetições | +1 |
+| Flexão de braços | 5 repetições | +1 |
+| Abdominal | 10 repetições | +1 |
+| Prancha frontal | 15 segundos | +5 |
+
+### Treino B
+
+| Exercício | Meta inicial simulada | Incremento simulado |
+|---|---:|---:|
+| Afundo | 10 repetições | +1 |
+| Ponte de glúteos | 10 repetições | +1 |
+| Abdominal reverso | 10 repetições | +1 |
+| Prancha lateral | 15 segundos | +5 |
+
+Esses valores são exclusivamente dados de demonstração e não constituem prescrição de treinamento.
+
+Para exercícios unilaterais, identificar explicitamente se a quantidade é total ou por lado. Não misturar as duas convenções no histórico.
+
+A composição do Treino B ainda não contempla adequadamente os membros superiores. Preservar a estrutura aprovada para fins de prototipação, sem apresentar o programa como tecnicamente validado.
+
+### Distribuição semanal de referência
+
+| Semana | Segunda | Quarta | Sexta |
+|---|---|---|---|
+| 1 | A | B | A |
+| 2 | B | A | B |
+| 3 | A | B | A |
+| 4 | B | A | B |
+
+A alternância deve continuar entre semanas.
+
+Não reiniciar obrigatoriamente pelo Treino A toda segunda-feira.
+
+## 10. Tela Hoje
+
+Esta é a principal tela da aplicação.
+
+Deve permitir compreender e registrar o treino com o mínimo de interações.
+
+### Cabeçalho
+
+Apresentar:
+
+- Identidade da aplicação.
+- Acesso ao perfil.
+- Data atual.
+- Semana do programa.
+
+### Resumo do treino
+
+Apresentar:
+
+- Título Treino de hoje.
+- Nome da rotina.
+- Quantidade de exercícios registrados.
+- Quantidade total de exercícios.
+- Barra de progresso.
+
+### Lista de exercícios
+
+Cada item deve apresentar:
+
+- Miniatura.
+- Nome.
+- Meta quantitativa.
+- Unidade.
+- Sugestão de séries, quando aplicável.
+- Estado de registro.
+- Controle de conclusão rápida.
+- Acesso ao ajuste da quantidade.
+- Acesso às instruções.
+
+Exemplo:
+
+Agachamento
+
+10 repetições
+
+2 séries de 5 — execução sugerida
+
+Ações:
+
+- Registrar.
+- Ajustar quantidade.
+- Consultar instruções.
+
+### Registro rápido
+
+Ao marcar um exercício:
+
+1. Registrar automaticamente a quantidade prevista.
+2. Atualizar o estado visual.
+3. Atualizar a barra de progresso.
+4. Atualizar os indicadores derivados.
+5. Persistir o registro.
+6. Permitir desfazer.
+
+Não abrir um formulário obrigatório para cada exercício.
+
+### Registro quantitativo
+
+Ao selecionar Ajustar quantidade, abrir um bottom sheet contendo:
+
+- Nome do exercício.
+- Meta prevista.
+- Quantidade realizada.
+- Unidade.
+- Controle de incremento e decremento.
+- Campo editável.
+- Botão Salvar.
+
+Permitir registrar valores inferiores, iguais ou superiores à meta.
+
+Não utilizar valores negativos ou fracionários para repetições e segundos neste protótipo.
+
+Registrar zero como exercício não realizado, não como meta cumprida.
+
+### Estados do exercício
+
+- Não registrado.
+- Realizado abaixo da meta.
+- Meta atingida.
+- Meta superada.
+- Não realizado.
+- Suspenso.
+
+O registro de um exercício e o cumprimento de sua meta são conceitos diferentes.
+
+Não utilizar o mesmo estado visual para ambos.
+
+### Estados do treino
+
+- Previsto.
+- Em andamento.
+- Parcialmente realizado.
+- Concluído.
+- Não realizado.
+- Reagendado.
+- Descanso.
+
+### Treino concluído
+
+Quando todos os exercícios ativos tiverem sido registrados com quantidade positiva:
+
+- Apresentar feedback de conclusão.
+- Exibir quantidade de metas atingidas.
+- Exibir uma mensagem contextual de incentivo.
+- Indicar o próximo treino.
+
+Um treino pode estar concluído mesmo que nem todas as metas quantitativas tenham sido atingidas.
+
+### Dia de descanso
+
+Substituir a lista de exercícios por:
+
+- Identificação do dia de descanso.
+- Mensagem sobre recuperação.
+- Resumo do próximo treino.
+- Acesso ao programa.
+
+Não tratar descanso como ausência ou falha.
+
+### Treino não realizado
+
+Permitir:
+
+- Reagendar.
+- Registrar como não realizado.
+- Consultar o próximo treino.
+
+Não acumular automaticamente treinos perdidos.
+
+## 11. Detalhes e instruções do exercício
+
+Disponibilizar as instruções diretamente a partir dos itens de exercício.
+
+No mobile, utilizar uma tela secundária ou bottom sheet expandido.
+
+Apresentar:
+
+1. Nome do exercício.
+2. Ilustração da posição inicial.
+3. Ilustração da posição final.
+4. Meta atual.
+5. Unidade.
+6. Séries sugeridas.
+7. Descanso sugerido.
+8. Instruções de execução.
+9. Cuidados.
+10. Evolução recente.
+
+Utilizar instruções curtas, organizadas e fáceis de consultar.
+
+As orientações são complementares ao treino e não devem interromper o fluxo de registro.
+
+Não implementar reprodução de vídeos ou cronômetros.
+
+## 12. Tela Programa
+
+Organizar a tela em quatro seções:
+
+### 12.1 Calendário semanal
+
+Apresentar:
+
+- Semana atual.
+- Intervalo de datas.
+- Navegação entre semanas.
+- Sete dias.
+- Identificação da data selecionada.
+- Estado de cada dia.
+- Rotina prevista.
+
+Diferenciar visualmente:
+
+- Treino previsto.
+- Treino concluído.
+- Treino parcial.
+- Treino não realizado.
+- Descanso.
+- Treino reagendado.
+
+Ao selecionar um dia, apresentar os detalhes correspondentes.
+
+### 12.2 Rotinas
+
+Apresentar Treino A e Treino B.
+
+Permitir:
+
+- Visualizar exercícios.
+- Editar exercícios futuros.
+- Incluir exercícios do catálogo.
+- Remover exercícios.
+- Alterar metas.
+- Alterar incrementos.
+
+As alterações não podem modificar retroativamente sessões já realizadas.
+
+### 12.3 Reagendamento
+
+Permitir selecionar uma sessão e transferi-la para outra data disponível.
+
+Não criar duas sessões equivalentes ao reagendar.
+
+Preservar o identificador da sessão e seu histórico de alteração.
+
+Não permitir duas sessões no mesmo dia neste protótipo.
+
+Quando houver proximidade excessiva entre treinos, apresentar aviso de recuperação.
+
+### 12.4 Revisão semanal
+
+Apresentar uma área de revisão quando houver uma semana encerrada ainda não revisada.
+
+Disponibilizar também acesso às revisões anteriores.
+
+## 13. Revisão semanal assistida
+
+Esta é uma funcionalidade central do produto.
+
+A revisão deve apresentar:
+
+- Semana encerrada.
+- Treinos previstos.
+- Treinos concluídos.
+- Treinos parciais.
+- Metas atingidas.
+- Desempenho individual por exercício.
+
+### Percepção de esforço
+
+Para cada exercício ativo, perguntar:
+
+Como foi executar este exercício nesta semana?
+
+Opções:
+
+- Fácil.
+- Adequado.
+- Difícil.
+- Senti dor ou desconforto anormal.
+
+Quando não houver informação suficiente, não presumir esforço adequado.
+
+### Motor de progressão
+
+Implementar as regras na seguinte ordem de prioridade:
+
+**1. Dor ou desconforto anormal**
+
+- Não sugerir incremento.
+- Sugerir suspensão do exercício.
+- Orientar a interrupção e a busca de orientação profissional quando necessário.
+- Não permitir confirmar aumento de meta enquanto o exercício estiver suspenso.
+
+**2. Dados insuficientes**
+
+- Manter a meta anterior.
+
+**3. Meta não atingida em todas as sessões previstas**
+
+- Manter a meta anterior.
+- Permitir redução.
+
+**4. Meta atingida integralmente, mas esforço difícil**
+
+- Manter a meta anterior.
+- Permitir redução.
+
+**5. Meta atingida integralmente, esforço fácil ou adequado e recuperação suficiente**
+
+- Sugerir o incremento configurado.
+
+A fórmula básica de incremento é:
+
+Nova meta = Meta atual + Incremento configurado.
+
+Não aplicar incremento percentual.
+
+Não sugerir progressão ilimitada como uma recomendação de treinamento.
+
+### Interface de revisão
+
+Para cada exercício, apresentar:
+
+- Nome.
+- Sessões previstas.
+- Sessões com meta atingida.
+- Meta atual.
+- Meta sugerida.
+- Percepção de esforço.
+- Motivo da sugestão.
+- Controles de ajuste.
+
+Exemplo:
+
+Abdominal
+
+Meta atingida em 3 de 3 sessões.
+
+Meta atual: 10 repetições.
+
+Meta sugerida: 11 repetições.
+
+Motivo: todas as metas atingidas e esforço adequado.
+
+### Confirmação
+
+Permitir confirmar todas as metas de uma vez.
+
+Permitir ajustar individualmente as sugestões antes da confirmação.
+
+Sem confirmação, manter as metas anteriores.
+
+A confirmação deve ser idempotente: múltiplos cliques não podem aplicar o incremento repetidamente.
+
+Uma revisão confirmada deve possuir registro histórico próprio.
+
+Não alterar metas de sessões já iniciadas ou realizadas.
+
+## 14. Tela Evolução
+
+O objetivo é tornar o progresso compreensível, sem gamificação excessiva.
+
+### Resumo
+
+Apresentar:
+
+- Treinos concluídos.
+- Regularidade.
+- Metas atingidas.
+- Semana atual do programa.
+
+### Regularidade semanal
+
+Apresentar calendário compacto com os estados dos dias.
+
+Permitir consultar semanas anteriores.
+
+### Evolução por exercício
+
+Apresentar um seletor de exercício.
+
+Exibir:
+
+- Meta inicial.
+- Meta atual.
+- Variação quantitativa.
+- Variação percentual, quando aplicável.
+- Gráfico de evolução semanal.
+- Histórico de execução.
+
+O gráfico deve possuir duas séries:
+
+- Meta prevista.
+- Média efetivamente realizada.
+
+Não utilizar gráficos decorativos com dados desconectados dos registros.
+
+### Histórico
+
+Apresentar sessões em ordem cronológica decrescente.
+
+Cada sessão deve possuir:
+
+- Data.
+- Rotina.
+- Estado.
+- Exercícios registrados.
+- Metas previstas naquela data.
+- Quantidades efetivamente realizadas.
+
+Permitir consultar detalhes e corrigir registros históricos.
+
+Correções devem atualizar os indicadores, mas não aplicar automaticamente novas progressões a semanas já confirmadas.
+
+### Filtros
+
+Disponibilizar:
+
+- Esta semana.
+- Últimas quatro semanas.
+- Todo o período.
+
+### Estados vazios
+
+Quando não houver histórico, apresentar uma mensagem objetiva e uma ação para acessar o treino atual.
+
+Não apresentar gráficos fictícios como se fossem dados reais do usuário.
+
+## 15. Indicadores e fórmulas
+
+Todos os indicadores devem ser derivados dos mesmos registros utilizados nas telas de treino e programa.
+
+### Regularidade
+
+Treinos concluídos ÷ treinos previstos já decorridos × 100.
+
+Não incluir dias de descanso ou sessões futuras.
+
+Treinos não realizados permanecem no denominador.
+
+### Cumprimento de metas
+
+Metas atingidas ÷ metas previstas já decorridas × 100.
+
+Uma meta é atingida quando a quantidade realizada é igual ou superior à quantidade prevista.
+
+Excluir exercícios formalmente suspensos antes da sessão.
+
+### Progresso diário
+
+Exercícios com registro válido de quantidade positiva ÷ exercícios ativos previstos × 100.
+
+### Evolução da meta
+
+(Meta atual − Meta inicial) ÷ Meta inicial × 100.
+
+Identificar explicitamente esse indicador como evolução da meta, não evolução física comprovada.
+
+### Média realizada
+
+Soma das quantidades realizadas ÷ quantidade de registros válidos do exercício no período.
+
+Não incluir registros inexistentes como zero nessa média.
+
+### Volume
+
+Soma das quantidades efetivamente realizadas por exercício e unidade.
+
+Nunca somar segundos e repetições em um único indicador.
+
+### Tratamento de ausência de dados
+
+Quando o denominador for zero, apresentar ausência de dados, não um percentual artificial de 0% ou 100%.
+
+## 16. Incentivo e mensagens
+
+Utilizar mensagens contextuais, baseadas nos dados reais do protótipo.
+
+Exemplos:
+
+- Seu próximo treino está organizado.
+- Você registrou mais um treino.
+- Você atingiu 3 das 4 metas de hoje.
+- Sua meta de abdominal evoluiu de 10 para 12 repetições.
+- Sua revisão semanal está disponível.
+- Hoje é dia de recuperação.
+- Você pode retomar seu programa no seu ritmo.
+
+Evitar:
+
+- Linguagem de culpa.
+- Pressão para treinar.
+- Penalização por descanso.
+- Incentivo a ignorar dor.
+- Promessas de transformação corporal.
+- Comparações entre usuários.
+- Mensagens exageradas.
+- Celebrações visuais excessivas.
+
+Não implementar pontos, medalhas, níveis, rankings ou sequências obrigatórias.
+
+## 17. Perfil e configurações
+
+Disponibilizar uma área secundária contendo:
+
+- Nome simulado do usuário.
+- E-mail.
+- Dias disponíveis.
+- Preferências do programa.
+- Sair da conta.
+- Excluir conta simulada.
+
+A exclusão deve solicitar confirmação e remover os dados locais associados ao usuário simulado.
+
+Não implementar configurações sem utilidade para o protótipo.
+
+## 18. Modelo conceitual de dados
+
+Organizar os dados em entidades distintas.
+
+### User
+
+- id
+- name
+- email
+- createdAt
+- onboardingCompleted
+
+### Exercise
+
+- id
+- name
+- description
+- muscleGroup
+- unit
+- measurementConvention
+- thumbnail
+- illustrations
+- instructions
+- precautions
+- defaultTarget
+- defaultIncrement
+
+### Program
+
+- id
+- userId
+- startDate
+- availableDays
+- status
+
+### Routine
+
+- id
+- programId
+- name
+- sequenceOrder
+
+### RoutineExercise
+
+- id
+- routineId
+- exerciseId
+- displayOrder
+- initialTarget
+- weeklyIncrement
+- suggestedSets
+- suggestedRest
+- status
+
+### ProgramWeek
+
+- id
+- programId
+- weekNumber
+- startDate
+- endDate
+- reviewStatus
+
+### WeeklyTarget
+
+- id
+- programWeekId
+- routineExerciseId
+- target
+- increment
+- unit
+- status
+
+### WorkoutSession
+
+- id
+- programWeekId
+- routineId
+- scheduledDate
+- originalScheduledDate
+- status
+- completedAt
+
+### SessionExercise
+
+- id
+- workoutSessionId
+- routineExerciseId
+- exerciseId
+- targetSnapshot
+- unitSnapshot
+- status
+
+### ExerciseLog
+
+- id
+- sessionExerciseId
+- actualQuantity
+- createdAt
+- updatedAt
+
+### WeeklyReview
+
+- id
+- programWeekId
+- status
+- confirmedAt
+
+### WeeklyReviewItem
+
+- id
+- weeklyReviewId
+- routineExerciseId
+- previousTarget
+- suggestedTarget
+- confirmedTarget
+- effort
+- recommendationReason
+
+Este modelo é conceitual e provisório.
+
+Utilizar identificadores estáveis e relacionamentos consistentes.
+
+Não armazenar indicadores calculados como fontes independentes de verdade.
+
+## 19. Integridade e persistência
+
+Utilizar persistência local no navegador durante a prototipação.
+
+Pode ser utilizado localStorage com uma camada de acesso centralizada e versionamento da estrutura de dados.
+
+Requisitos:
+
+- Preservar dados após atualização da página.
+- Preservar configurações do onboarding.
+- Preservar sessão simulada.
+- Preservar histórico de exercícios.
+- Preservar revisões confirmadas.
+- Evitar registros duplicados.
+- Tratar dados inválidos.
+- Tratar falhas de leitura e gravação.
+- Não apagar dados silenciosamente.
+- Permitir restauração explícita dos dados demonstrativos.
+
+Cada exercício de uma sessão deve possuir no máximo um registro ativo de execução.
+
+Editar um registro deve atualizar o registro existente, não criar uma nova execução.
+
+Preservar snapshots das metas previstas para cada sessão.
+
+Alterações futuras não podem modificar o histórico.
+
+O armazenamento local não representa a arquitetura definitiva nem oferece isolamento seguro entre usuários.
+
+## 20. Simulação temporal e ambiente de demonstração
+
+Criar uma área de ferramentas de demonstração separada da experiência principal.
+
+Essa área deve ser identificada como recurso exclusivo do protótipo.
+
+Permitir:
+
+- Alterar a data simulada.
+- Avançar um dia.
+- Avançar uma semana.
+- Retornar à data real.
+- Carregar cenários predefinidos.
+- Restaurar dados de demonstração.
+- Iniciar como usuário novo.
+
+Centralizar o acesso à data atual em um único serviço ou função.
+
+Todos os componentes devem utilizar a mesma referência temporal.
+
+Não espalhar chamadas independentes à data do sistema pelas telas.
+
+Utilizar o fuso horário America/Sao_Paulo para a demonstração.
+
+Considerar semanas de segunda-feira a domingo.
+
+Caso o programa comece no meio da semana, gerar apenas as sessões futuras da primeira semana.
+
+Essas convenções temporais são provisórias e deverão ser validadas.
+
+### Cenários demonstrativos
+
+**Cenário 1 — Primeiro acesso**
+
+Usuário sem programa e sem histórico.
+
+**Cenário 2 — Treino pendente**
+
+Usuário com programa configurado e treino previsto para hoje.
+
+**Cenário 3 — Treino parcial**
+
+Alguns exercícios registrados e outros pendentes.
+
+**Cenário 4 — Treino concluído**
+
+Todos os exercícios registrados, com pelo menos uma meta não atingida.
+
+**Cenário 5 — Dia de descanso**
+
+Nenhum treino previsto.
+
+**Cenário 6 — Revisão disponível**
+
+Semana encerrada com diferentes desempenhos por exercício.
+
+**Cenário 7 — Progressão confirmada**
+
+Histórico de uma semana e novas metas confirmadas.
+
+**Cenário 8 — Histórico consolidado**
+
+Quatro semanas com metas e quantidades realizadas distintas.
+
+**Cenário 9 — Exercício suspenso**
+
+Exercício com relato de dor e progressão impedida.
+
+**Cenário 10 — Treino não realizado**
+
+Sessão anterior sem registro, disponível para consulta e tratamento.
+
+Os cenários devem ser gerados a partir do modelo de dados, não de telas estáticas independentes.
+
+## 21. Arquitetura de implementação do protótipo
+
+Utilizar React e TypeScript, preferencialmente com Tailwind CSS, caso sejam compatíveis com o ambiente disponível.
+
+Não substituir uma estrutura existente funcional sem necessidade.
+
+Organizar a implementação por responsabilidades:
+
+- Componentes de interface reutilizáveis.
+- Páginas e fluxos.
+- Tipos e entidades.
+- Regras de negócio.
+- Serviços de persistência.
+- Serviço de data simulada.
+- Dados demonstrativos.
+- Seletores e cálculos derivados.
+- Validação de dados.
+
+Evitar concentrar toda a aplicação em um único componente.
+
+Manter as regras de progressão independentes da camada visual.
+
+Não duplicar regras de cálculo em diferentes páginas.
+
+Não criar infraestrutura desnecessária.
+
+Não integrar banco de dados remoto, Firebase, Supabase, serviços de e-mail ou APIs externas nesta etapa.
+
+Não utilizar inteligência artificial generativa para determinar metas de treinamento.
+
+O motor de progressão deve ser determinístico, previsível e testável.
+
+## 22. Componentes reutilizáveis
+
+Criar componentes reutilizáveis para:
+
+- Cabeçalho.
+- Navegação principal.
+- Botões.
+- Campos de formulário.
+- Indicador de etapas.
+- Seletor de dias.
+- Calendário semanal.
+- Item de exercício.
+- Controle de quantidade.
+- Barra de progresso.
+- Indicador de estado.
+- Resumo de treino.
+- Card de rotina.
+- Detalhes de exercício.
+- Item de revisão semanal.
+- Indicador de desempenho.
+- Gráfico de evolução.
+- Bottom sheet.
+- Modal de confirmação.
+- Toast de feedback.
+- Estado vazio.
+- Estado de erro.
+- Ferramentas de demonstração.
+
+Utilizar componentes existentes quando disponíveis.
+
+Não criar abstrações excessivas para elementos utilizados apenas uma vez.
+
+## 23. Estados e feedback
+
+Implementar estados coerentes de:
+
+- Carregamento.
+- Sucesso.
+- Erro.
+- Ausência de dados.
+- Conteúdo disponível.
+- Controle desabilitado.
+- Operação concluída.
+- Operação desfeita.
+- Falha de persistência.
+
+Não simular carregamentos demorados sem necessidade.
+
+Uma falha de gravação não deve produzir feedback falso de sucesso.
+
+Todos os botões visíveis devem possuir comportamento correspondente.
+
+Não incluir controles decorativos que aparentem ser funcionais.
+
+## 24. Funcionalidades fora do escopo
+
+Não implementar:
+
+- Landing page comercial.
+- Assinaturas ou pagamentos.
+- Aplicativo nativo.
+- PWA.
+- Funcionamento offline garantido.
+- Autenticação real.
+- Banco de dados remoto no protótipo.
+- Notificações push.
+- Lembretes por e-mail.
+- Gamificação.
+- Ranking.
+- Comunidade.
+- Integração com dispositivos vestíveis.
+- Controle de peso.
+- Medidas corporais.
+- Controle nutricional.
+- Contagem de calorias.
+- Cronômetros de séries.
+- Vídeos instrucionais.
+- Exercícios com equipamentos.
+- Treinador por inteligência artificial.
+- Painel administrativo.
+
+## 25. Critérios de aceite
+
+O protótipo somente deve ser considerado funcional quando atender aos seguintes cenários.
+
+### Autenticação e onboarding
+
+- Usuário novo consegue simular o acesso.
+- Usuário novo consegue configurar seu programa.
+- Usuário existente não precisa repetir o onboarding.
+- Dados permanecem após atualização da página.
+
+### Registro
+
+- Um toque registra a quantidade prevista.
+- Uma quantidade inferior à meta pode ser registrada.
+- Uma quantidade superior à meta pode ser registrada.
+- Registros podem ser corrigidos.
+- Registros podem ser desfeitos.
+- Registros não são duplicados.
+- A barra de progresso é atualizada corretamente.
+- Conclusão do treino e cumprimento de metas são calculados separadamente.
+
+### Calendário
+
+- A alternância entre rotinas permanece consistente entre semanas.
+- Dias de descanso são corretamente identificados.
+- Sessões futuras não prejudicam os indicadores.
+- Reagendar uma sessão não cria duplicatas.
+- Treinos não realizados não são acumulados automaticamente.
+
+### Progressão
+
+- Meta de 10 com incremento de 1 resulta em sugestão de 11 quando os critérios são atendidos.
+- Meta parcialmente atingida não gera incremento automático.
+- Esforço difícil não gera incremento automático.
+- Dor impede a sugestão de incremento.
+- Ausência de dados mantém a meta.
+- Ausência de confirmação mantém a meta.
+- Confirmar duas vezes não duplica o incremento.
+- Metas históricas permanecem inalteradas.
+
+### Evolução
+
+- Indicadores refletem os registros efetivos.
+- Gráficos refletem as metas e quantidades realizadas.
+- Correções históricas atualizam os indicadores.
+- Dias de descanso não prejudicam a regularidade.
+- Segundos e repetições não são somados.
+- Ausência de dados não produz percentuais inválidos.
+
+### Interface
+
+- Navegação principal funcional.
+- Interface responsiva.
+- Nenhuma ação principal sem comportamento.
+- Ausência de sobreposição ou rolagem horizontal indevida.
+- Estados visualmente distinguíveis.
+- Controles acessíveis.
+- Feedback coerente.
+
+## 26. Ordem de implementação
+
+Execute o desenvolvimento na seguinte sequência:
+
+1. Estrutura de dados e regras de negócio.
+2. Persistência local.
+3. Serviço de data simulada.
+4. Design tokens e componentes fundamentais.
+5. Autenticação simulada.
+6. Onboarding.
+7. Navegação principal.
+8. Tela Hoje.
+9. Detalhes dos exercícios.
+10. Tela Programa.
+11. Calendário e reagendamento.
+12. Revisão semanal.
+13. Tela Evolução.
+14. Perfil e configurações.
+15. Ferramentas de demonstração.
+16. Validação dos fluxos e critérios de aceite.
+17. Refinamento visual.
+
+Não interrompa o desenvolvimento para solicitar aprovação de cada etapa.
+
+Quando houver uma decisão secundária não especificada, adote a alternativa mais simples e coerente com o escopo e registre a suposição.
+
+Não invente integrações, requisitos ou funcionalidades.
+
+## 27. Resultado esperado
+
+Entregue uma aplicação funcional de alta fidelidade, pronta para ser utilizada na validação da experiência do Pança Killer.
+
+O resultado deve permitir testar o ciclo completo:
+
+Autenticar → Configurar programa → Consultar treino → Registrar exercícios → Acompanhar evolução → Encerrar semana → Revisar metas → Confirmar progressão → Iniciar nova semana.
+
+Priorize a consistência funcional, a facilidade de uso e a clareza das informações.
+
+Não sacrifique regras de negócio para produzir uma interface visualmente impressionante.
+
+Ao finalizar, apresente um resumo contendo:
+
+- Funcionalidades implementadas.
+- Estrutura de arquivos criada.
+- Regras de negócio implementadas.
+- Critérios de aceite efetivamente verificados.
+- Limitações conhecidas.
+- Suposições adotadas.
+- Pendências para produção.
+
+Não declare como implementada ou testada uma funcionalidade que não tenha sido efetivamente implementada ou verificada.
+
+Inicie agora a construção do protótipo funcional.

@@ -1,0 +1,8 @@
+{
+  "name": "Pança Killer",
+  "description": "Aplicação de orientação, registro e acompanhamento de exercícios com peso corporal e progressão semanal ajustável.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

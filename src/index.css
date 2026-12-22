@@ -1,0 +1,77 @@
+@import "tailwindcss";
+
+:root {
+  --pk-primary: var(--color-blue-500);
+  --pk-on-primary: #FFFFFF;
+  --pk-primary-container: var(--color-blue-50);
+  --pk-on-primary-container: var(--color-blue-800);
+
+  --pk-accent: #E05A47;
+  --pk-on-accent: #1E1E1E;
+  --pk-secondary: #AB3425;
+  --pk-on-secondary: #FFFFFF;
+  --pk-secondary-container: #FFDAD4;
+  --pk-on-secondary-container: #410100;
+
+  --pk-background: #FAF9FC;
+  --pk-on-background: #1A1C1E;
+  --pk-surface: #FAF9FC;
+  --pk-surface-container-lowest: #FFFFFF;
+  --pk-surface-container-low: #F4F3F7;
+  --pk-surface-container: #EEEDF1;
+  --pk-surface-container-high: #E9E7EB;
+  --pk-on-surface: #1A1C1E;
+  --pk-on-surface-variant: #43474E;
+
+  --pk-outline: #74777F;
+  --pk-outline-variant: #C4C6CF;
+
+  --pk-success: #006E2D;
+  --pk-on-success: #FFFFFF;
+  --pk-success-container: #DCFCE7;
+  --pk-on-success-container: #002109;
+
+  --pk-warning: #904D00;
+  --pk-on-warning: #FFFFFF;
+  --pk-warning-container: #FEF3C7;
+  --pk-on-warning-container: #2F1500;
+
+  --pk-error: #BF0715;
+  --pk-on-error: #FFFFFF;
+  --pk-error-container: #FEE2E2;
+  --pk-on-error-container: #410002;
+
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--pk-background);
+    color: var(--pk-on-background);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-sans);
+    text-wrap: balance;
+  }
+
+  .font-mono-num {
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,1005 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default-deny global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Reusable Hardened Global Helpers
+    // ------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isOwner(userId) && isEmailVerified();
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isIsoDate(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidEmail(val) {
+      return val is string && val.size() >= 3 && val.size() <= 254 && val.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+    }
+
+    function isValidUnit(val) {
+      return val in ['reps', 'seconds'];
+    }
+
+    function isValidExerciseStatus(val) {
+      return val in ['active', 'suspended'];
+    }
+
+    function isValidDayList(days) {
+      return days is list
+        && days.size() >= 1
+        && days.size() <= 7
+        && days.hasOnly(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']);
+    }
+
+    function isValidRescheduleHistory(history) {
+      return history is list
+        && history.size() <= 30
+        && (history.size() == 0 || history[0] is map);
+    }
+
+    // Master Gate check (single cached path per request/batch)
+    function hasMasterUser(userId) {
+      return existsAfter(/databases/$(database)/documents/users/$(userId));
+    }
+
+    // ------------------------------------------------------------------
+    // Validation Blueprints (Anti-Update-Gap)
+    // ------------------------------------------------------------------
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['id', 'name', 'email', 'authMethod', 'onboardingCompleted', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'email', 'authMethod', 'onboardingCompleted', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == userId
+        && data.id == request.auth.uid
+        && isBoundedString(data.name, 1, 120)
+        && isValidEmail(data.email)
+        && data.authMethod in ['google', 'email_link']
+        && data.onboardingCompleted is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProgram(data, userId, programId) {
+      return data.keys().hasAll(['id', 'userId', 'startDate', 'availableDays', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'startDate', 'availableDays', 'status', 'disclaimerAcceptedAt', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == programId
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && isIsoDate(data.startDate)
+        && isValidDayList(data.availableDays)
+        && data.status in ['active', 'paused']
+        && (!('disclaimerAcceptedAt' in data) || data.disclaimerAcceptedAt is timestamp)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRoutine(data, userId, routineId) {
+      return data.keys().hasAll(['id', 'userId', 'programId', 'name', 'code', 'sequenceOrder', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'programId', 'name', 'code', 'sequenceOrder', 'isArchived', 'dayOfWeek', 'category', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == routineId
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && isValidId(data.programId)
+        && isBoundedString(data.name, 1, 80)
+        && data.code in ['A', 'B', 'C', 'D', 'E', 'M', 'R', 'X']
+        && data.sequenceOrder is number && data.sequenceOrder >= 1 && data.sequenceOrder <= 30
+        && (!('isArchived' in data) || data.isArchived is bool)
+        && (!('dayOfWeek' in data) || data.dayOfWeek in ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'])
+        && (!('category' in data) || data.category in ['fortalecimento', 'mobilidade', 'recuperacao_ativa'])
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRoutineExercise(data, userId, routineExerciseId) {
+      return data.keys().hasAll(['id', 'userId', 'routineId', 'exerciseId', 'displayOrder', 'initialTarget', 'weeklyIncrement', 'suggestedSets', 'suggestedRest', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'routineId', 'exerciseId', 'displayOrder', 'initialTarget', 'weeklyIncrement', 'suggestedSets', 'suggestedRest', 'status', 'suspendedReason', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == routineExerciseId
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && isValidId(data.routineId)
+        && isValidId(data.exerciseId)
+        && data.displayOrder is number && data.displayOrder >= 1 && data.displayOrder <= 100
+        && data.initialTarget is number && data.initialTarget >= 1 && data.initialTarget <= 10000
+        && data.weeklyIncrement is number && data.weeklyIncrement >= 0 && data.weeklyIncrement <= 1000
+        && isBoundedString(data.suggestedSets, 1, 40)
+        && isBoundedString(data.suggestedRest, 1, 40)
+        && isValidExerciseStatus(data.status)
+        && (!('suspendedReason' in data) || isBoundedString(data.suspendedReason, 0, 300))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProgramWeek(data, userId, weekId) {
+      return data.keys().hasAll(['id', 'userId', 'programId', 'weekNumber', 'startDate', 'endDate', 'reviewStatus', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'programId', 'weekNumber', 'startDate', 'endDate', 'reviewStatus', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == weekId
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && isValidId(data.programId)
+        && data.weekNumber is number && data.weekNumber >= 1 && data.weekNumber <= 5200
+        && isIsoDate(data.startDate)
+        && isIsoDate(data.endDate)
+        && data.reviewStatus in ['open', 'pending_review', 'reviewed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWeeklyTarget(data, userId, targetId) {
+      return data.keys().hasAll(['id', 'userId', 'programWeekId', 'routineExerciseId', 'target', 'increment', 'unit', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'programWeekId', 'routineExerciseId', 'target', 'increment', 'unit', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == targetId
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && isValidId(data.programWeekId)
+        && isValidId(data.routineExerciseId)
+        && data.target is number && data.target >= 1 && data.target <= 10000
+        && data.increment is number && data.increment >= 0 && data.increment <= 1000
+        && isValidUnit(data.unit)
+        && isValidExerciseStatus(data.status)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkoutSession(data, userId, sessionId) {
+      return data.keys().hasAll(['id', 'userId', 'programWeekId', 'routineId', 'scheduledDate', 'originalScheduledDate', 'status', 'rescheduleHistory', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'programWeekId', 'routineId', 'scheduledDate', 'originalScheduledDate', 'status', 'rescheduleHistory', 'completedAt', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == sessionId
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && isValidId(data.programWeekId)
+        && isValidId(data.routineId)
+        && isIsoDate(data.scheduledDate)
+        && isIsoDate(data.originalScheduledDate)
+        && data.status in ['scheduled', 'in_progress', 'partial', 'completed', 'missed', 'rescheduled']
+        && isValidRescheduleHistory(data.rescheduleHistory)
+        && (!('completedAt' in data) || data.completedAt is timestamp)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSessionExercise(data, userId, sessionExerciseId) {
+      return data.keys().hasAll(['id', 'userId', 'workoutSessionId', 'routineExerciseId', 'exerciseId', 'targetSnapshot', 'unitSnapshot', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'workoutSessionId', 'routineExerciseId', 'exerciseId', 'targetSnapshot', 'unitSnapshot', 'suggestedSetsSnapshot', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == sessionExerciseId
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && isValidId(data.workoutSessionId)
+        && isValidId(data.routineExerciseId)
+        && isValidId(data.exerciseId)
+        && data.targetSnapshot is number && data.targetSnapshot >= 1 && data.targetSnapshot <= 10000
+        && isValidUnit(data.unitSnapshot)
+        && (!('suggestedSetsSnapshot' in data) || isBoundedString(data.suggestedSetsSnapshot, 1, 40))
+        && isValidExerciseStatus(data.status)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExerciseLog(data, userId, logId) {
+      return data.keys().hasAll(['id', 'userId', 'sessionExerciseId', 'actualQuantity', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'sessionExerciseId', 'actualQuantity', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == logId
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && isValidId(data.sessionExerciseId)
+        && data.actualQuantity is number && data.actualQuantity >= 0 && data.actualQuantity <= 100000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWeeklyReview(data, userId, reviewId) {
+      return data.keys().hasAll(['id', 'userId', 'programWeekId', 'status', 'confirmedAt', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'programWeekId', 'status', 'confirmedAt', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == reviewId
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && isValidId(data.programWeekId)
+        && data.status == 'confirmed'
+        && data.confirmedAt is timestamp
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWeeklyReviewItem(data, userId, itemId) {
+      return data.keys().hasAll(['id', 'userId', 'weeklyReviewId', 'routineExerciseId', 'previousTarget', 'suggestedTarget', 'confirmedTarget', 'effort', 'action', 'recommendationReason', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'weeklyReviewId', 'routineExerciseId', 'previousTarget', 'suggestedTarget', 'confirmedTarget', 'effort', 'action', 'recommendationReason', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == itemId
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && isValidId(data.weeklyReviewId)
+        && isValidId(data.routineExerciseId)
+        && data.previousTarget is number && data.previousTarget >= 1 && data.previousTarget <= 10000
+        && data.suggestedTarget is number && data.suggestedTarget >= 1 && data.suggestedTarget <= 10000
+        && data.confirmedTarget is number && data.confirmedTarget >= 1 && data.confirmedTarget <= 10000
+        && data.effort in ['easy', 'adequate', 'hard', 'pain', 'insufficient']
+        && data.action in ['increment', 'maintain', 'reduce', 'suspend']
+        && isBoundedString(data.recommendationReason, 1, 500)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ------------------------------------------------------------------
+    // Owner-Only User Document (PII Isolation)
+    // ------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Complete onboarding
+          (incoming().diff(existing()).affectedKeys().hasOnly(['onboardingCompleted', 'updatedAt'])) ||
+          // Action: Refresh display name or auth method on login
+          (incoming().diff(existing()).affectedKeys().hasOnly(['name', 'authMethod', 'updatedAt'])) ||
+          // Action: Combined profile sync
+          (incoming().diff(existing()).affectedKeys().hasOnly(['name', 'authMethod', 'onboardingCompleted', 'updatedAt']))
+        );
+
+      allow delete: if false;
+
+      // ----------------------------------------------------------------
+      // Programs
+      // ----------------------------------------------------------------
+      match /programs/{programId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(programId);
+        allow list: if isVerifiedOwner(userId) && resource.data.userId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(programId)
+          && isValidProgram(incoming(), userId, programId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasMasterUser(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(programId)
+          && isValidProgram(incoming(), userId, programId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().startDate == existing().startDate
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Update available training days
+            (incoming().diff(existing()).affectedKeys().hasOnly(['availableDays', 'updatedAt'])) ||
+            // Action: Pause or resume program
+            (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+          );
+
+        allow delete: if false;
+      }
+
+      // ----------------------------------------------------------------
+      // Routines (A / B / C / D / E / M / R / X)
+      // ----------------------------------------------------------------
+      match /routines/{routineId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(routineId);
+        allow list: if isVerifiedOwner(userId) && resource.data.userId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(routineId)
+          && isValidRoutine(incoming(), userId, routineId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasMasterUser(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(routineId)
+          && isValidRoutine(incoming(), userId, routineId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().programId == existing().programId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Rename routine
+            (incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt'])) ||
+            // Action: Archive routine when switching workout template
+            (incoming().diff(existing()).affectedKeys().hasOnly(['isArchived', 'updatedAt'])) ||
+            // Action: Update routine schedule/category/archive status
+            (incoming().diff(existing()).affectedKeys().hasOnly(['name', 'isArchived', 'dayOfWeek', 'category', 'sequenceOrder', 'updatedAt']))
+          );
+
+        allow delete: if false;
+      }
+
+      // ----------------------------------------------------------------
+      // Routine Exercises
+      // ----------------------------------------------------------------
+      match /routineExercises/{routineExerciseId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(routineExerciseId);
+        allow list: if isVerifiedOwner(userId) && resource.data.userId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(routineExerciseId)
+          && isValidRoutineExercise(incoming(), userId, routineExerciseId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasMasterUser(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(routineExerciseId)
+          && isValidRoutineExercise(incoming(), userId, routineExerciseId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().routineId == existing().routineId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Edit routine exercise configuration
+            (incoming().diff(existing()).affectedKeys().hasOnly(['exerciseId', 'displayOrder', 'initialTarget', 'weeklyIncrement', 'suggestedSets', 'suggestedRest', 'status', 'suspendedReason', 'updatedAt'])) ||
+            // Action: Update suspension status from weekly review
+            (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'suspendedReason', 'updatedAt']))
+          );
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(routineExerciseId)
+          && existing().userId == request.auth.uid;
+      }
+
+      // ----------------------------------------------------------------
+      // Program Weeks (Terminal State Lock on 'reviewed')
+      // ----------------------------------------------------------------
+      match /programWeeks/{weekId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(weekId);
+        allow list: if isVerifiedOwner(userId) && resource.data.userId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(weekId)
+          && isValidProgramWeek(incoming(), userId, weekId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasMasterUser(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(weekId)
+          && isValidProgramWeek(incoming(), userId, weekId)
+          && existing().reviewStatus != 'reviewed'
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().programId == existing().programId
+          && incoming().weekNumber == existing().weekNumber
+          && incoming().startDate == existing().startDate
+          && incoming().endDate == existing().endDate
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Transition week review status
+            incoming().diff(existing()).affectedKeys().hasOnly(['reviewStatus', 'updatedAt'])
+          );
+
+        allow delete: if false;
+      }
+
+      // ----------------------------------------------------------------
+      // Weekly Targets
+      // ----------------------------------------------------------------
+      match /weeklyTargets/{targetId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(targetId);
+        allow list: if isVerifiedOwner(userId) && resource.data.userId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(targetId)
+          && isValidWeeklyTarget(incoming(), userId, targetId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasMasterUser(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(targetId)
+          && isValidWeeklyTarget(incoming(), userId, targetId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().programWeekId == existing().programWeekId
+          && incoming().routineExerciseId == existing().routineExerciseId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Adjust weekly target from routine config or review
+            (incoming().diff(existing()).affectedKeys().hasOnly(['target', 'increment', 'unit', 'status', 'updatedAt'])) ||
+            // Action: Apply weekly review target decision
+            (incoming().diff(existing()).affectedKeys().hasOnly(['target', 'status', 'updatedAt']))
+          );
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(targetId)
+          && existing().userId == request.auth.uid;
+      }
+
+      // ----------------------------------------------------------------
+      // Workout Sessions
+      // ----------------------------------------------------------------
+      match /workoutSessions/{sessionId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(sessionId);
+        allow list: if isVerifiedOwner(userId) && resource.data.userId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(sessionId)
+          && isValidWorkoutSession(incoming(), userId, sessionId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasMasterUser(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(sessionId)
+          && isValidWorkoutSession(incoming(), userId, sessionId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().routineId == existing().routineId
+          && incoming().originalScheduledDate == existing().originalScheduledDate
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Update workout completion status (including undo)
+            (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'completedAt', 'updatedAt'])) ||
+            // Action: Mark missed / restore status
+            (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+            // Action: Reschedule session
+            (incoming().diff(existing()).affectedKeys().hasOnly(['programWeekId', 'scheduledDate', 'status', 'rescheduleHistory', 'updatedAt']))
+          );
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(sessionId)
+          && existing().userId == request.auth.uid
+          && existing().status == 'scheduled';
+      }
+
+      // ----------------------------------------------------------------
+      // Session Exercises
+      // ----------------------------------------------------------------
+      match /sessionExercises/{sessionExerciseId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(sessionExerciseId);
+        allow list: if isVerifiedOwner(userId) && resource.data.userId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(sessionExerciseId)
+          && isValidSessionExercise(incoming(), userId, sessionExerciseId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasMasterUser(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(sessionExerciseId)
+          && isValidSessionExercise(incoming(), userId, sessionExerciseId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().workoutSessionId == existing().workoutSessionId
+          && incoming().routineExerciseId == existing().routineExerciseId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Update snapshot target/status from weekly review
+            incoming().diff(existing()).affectedKeys().hasOnly(['targetSnapshot', 'status', 'updatedAt'])
+          );
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(sessionExerciseId)
+          && existing().userId == request.auth.uid;
+      }
+
+      // ----------------------------------------------------------------
+      // Exercise Logs
+      // ----------------------------------------------------------------
+      match /exerciseLogs/{logId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(logId);
+        allow list: if isVerifiedOwner(userId) && resource.data.userId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(logId)
+          && isValidExerciseLog(incoming(), userId, logId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasMasterUser(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(logId)
+          && isValidExerciseLog(incoming(), userId, logId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().sessionExerciseId == existing().sessionExerciseId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Edit logged quantity
+            incoming().diff(existing()).affectedKeys().hasOnly(['actualQuantity', 'updatedAt'])
+          );
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(logId)
+          && existing().userId == request.auth.uid;
+      }
+
+      // ----------------------------------------------------------------
+      // Weekly Reviews (Immutable Audit Record)
+      // ----------------------------------------------------------------
+      match /weeklyReviews/{reviewId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(reviewId);
+        allow list: if isVerifiedOwner(userId) && resource.data.userId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(reviewId)
+          && isValidWeeklyReview(incoming(), userId, reviewId)
+          && incoming().confirmedAt == request.time
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasMasterUser(userId);
+
+        allow update, delete: if false;
+      }
+
+      // ----------------------------------------------------------------
+      // Weekly Review Items (Immutable Audit Record)
+      // ----------------------------------------------------------------
+      match /weeklyReviewItems/{itemId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(itemId);
+        allow list: if isVerifiedOwner(userId) && resource.data.userId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(itemId)
+          && isValidWeeklyReviewItem(incoming(), userId, itemId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasMasterUser(userId);
+
+        allow update, delete: if false;
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // Desafia Amigo — Helpers & Validation Blueprints
+    // ------------------------------------------------------------------
+    function isValidEmailHash(val) {
+      return val is string && val.size() == 64 && val.matches('^[a-f0-9]{64}$');
+    }
+
+    function isValidInviteCode(val) {
+      return val is string && val.size() >= 8 && val.size() <= 32 && val.matches('^[A-Za-z0-9_\\-]+$');
+    }
+
+    function isValidEmailDirectoryEntry(data, emailHash) {
+      return data.keys().hasAll(['id', 'userId', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'displayName', 'createdAt', 'updatedAt'])
+        && data.id == emailHash
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && isBoundedString(data.displayName, 1, 120)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSharedWorkout(w) {
+      return w is map
+        && w.keys().hasAll(['name', 'sessionsPerWeek', 'exercises'])
+        && w.keys().hasOnly(['name', 'sessionsPerWeek', 'scheduledDays', 'templateCode', 'weeklyPlan', 'exercises'])
+        && isBoundedString(w.name, 1, 80)
+        && w.sessionsPerWeek is number && w.sessionsPerWeek >= 1 && w.sessionsPerWeek <= 7
+        && (!('scheduledDays' in w) || (w.scheduledDays is list && w.scheduledDays.size() <= 7 && w.scheduledDays.hasOnly(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'])))
+        && (!('templateCode' in w) || w.templateCode in ['A', 'B', 'C', 'D', 'E', 'custom'])
+        && (!('weeklyPlan' in w) || (w.weeklyPlan is list && w.weeklyPlan.size() >= 1 && w.weeklyPlan.size() <= 7 && w.weeklyPlan[0] is map))
+        && w.exercises is list
+        && w.exercises.size() >= 1
+        && w.exercises.size() <= 30
+        && w.exercises[0] is map;
+    }
+
+    function isValidChallengeInvite(data, inviteCode) {
+      return data.keys().hasAll(['id', 'challengeId', 'creatorId', 'creatorName', 'opponentId', 'periodType', 'startDate', 'endDate', 'sharedWorkoutName', 'exerciseCount', 'sessionsPerWeek', 'exercises', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'challengeId', 'creatorId', 'creatorName', 'opponentId', 'periodType', 'startDate', 'endDate', 'sharedWorkoutName', 'exerciseCount', 'sessionsPerWeek', 'exercises', 'weeklyPlan', 'status', 'createdAt', 'updatedAt'])
+        && data.id == inviteCode
+        && isValidId(data.challengeId)
+        && isValidId(data.creatorId)
+        && isBoundedString(data.creatorName, 1, 120)
+        && data.opponentId is string && data.opponentId.size() <= 128
+        && data.periodType in ['week', 'month']
+        && isIsoDate(data.startDate)
+        && isIsoDate(data.endDate)
+        && isBoundedString(data.sharedWorkoutName, 1, 80)
+        && data.exerciseCount is number && data.exerciseCount >= 1 && data.exerciseCount <= 30
+        && data.sessionsPerWeek is number && data.sessionsPerWeek >= 1 && data.sessionsPerWeek <= 7
+        && data.exercises is list && data.exercises.size() >= 1 && data.exercises.size() <= 30
+        && (!('weeklyPlan' in data) || (data.weeklyPlan is list && data.weeklyPlan.size() >= 1 && data.weeklyPlan.size() <= 7 && data.weeklyPlan[0] is map))
+        && data.status in ['pending', 'active', 'declined', 'finished']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChallenge(data, challengeId) {
+      return data.keys().hasAll(['id', 'creatorId', 'creatorName', 'opponentId', 'opponentName', 'participantIds', 'periodType', 'startDate', 'endDate', 'inviteCode', 'inviteMethod', 'status', 'sharedWorkout', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'creatorId', 'creatorName', 'opponentId', 'opponentName', 'participantIds', 'periodType', 'startDate', 'endDate', 'inviteCode', 'inviteMethod', 'status', 'sharedWorkout', 'createdAt', 'updatedAt'])
+        && data.id == challengeId
+        && isValidId(data.creatorId)
+        && isBoundedString(data.creatorName, 1, 120)
+        && data.opponentId is string && data.opponentId.size() <= 128
+        && data.opponentName is string && data.opponentName.size() <= 120
+        && data.participantIds is list && data.participantIds.size() >= 1 && data.participantIds.size() <= 2
+        && data.creatorId in data.participantIds
+        && data.periodType in ['week', 'month']
+        && isIsoDate(data.startDate)
+        && isIsoDate(data.endDate)
+        && isValidInviteCode(data.inviteCode)
+        && data.inviteMethod in ['email', 'link']
+        && data.status in ['pending', 'active', 'declined', 'finished']
+        && isValidSharedWorkout(data.sharedWorkout)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChallengeSession(data, challengeId, sessionId) {
+      return data.keys().hasAll(['id', 'challengeId', 'userId', 'displayName', 'date', 'status', 'exercises', 'pointsEarned', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'challengeId', 'userId', 'displayName', 'date', 'status', 'exercises', 'pointsEarned', 'sessionFocus', 'sessionCategory', 'createdAt', 'updatedAt'])
+        && data.id == sessionId
+        && data.challengeId == challengeId
+        && isValidId(data.userId)
+        && isBoundedString(data.displayName, 1, 120)
+        && isIsoDate(data.date)
+        && data.status in ['completed', 'partial']
+        && data.exercises is list && data.exercises.size() >= 1 && data.exercises.size() <= 30
+        && data.exercises[0] is map
+        && data.pointsEarned is number && data.pointsEarned >= 0 && data.pointsEarned <= 500
+        && (!('sessionFocus' in data) || isBoundedString(data.sessionFocus, 1, 60))
+        && (!('sessionCategory' in data) || data.sessionCategory in ['fortalecimento', 'mobilidade', 'recuperacao_ativa'])
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChallengeProgress(data, challengeId, userId) {
+      return data.keys().hasAll(['id', 'challengeId', 'userId', 'displayName', 'points', 'completedWorkouts', 'partialWorkouts', 'plannedWorkouts', 'targetsMet', 'totalTargets', 'currentStreak', 'bestStreak', 'activeDates', 'exerciseTotals', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'challengeId', 'userId', 'displayName', 'points', 'completedWorkouts', 'partialWorkouts', 'plannedWorkouts', 'targetsMet', 'totalTargets', 'currentStreak', 'bestStreak', 'activeDates', 'exerciseTotals', 'updatedAt'])
+        && data.id == userId
+        && data.challengeId == challengeId
+        && data.userId == userId
+        && isBoundedString(data.displayName, 1, 120)
+        && data.points is number && data.points >= 0 && data.points <= 50000
+        && data.completedWorkouts is number && data.completedWorkouts >= 0 && data.completedWorkouts <= 31
+        && data.partialWorkouts is number && data.partialWorkouts >= 0 && data.partialWorkouts <= 31
+        && data.plannedWorkouts is number && data.plannedWorkouts >= 1 && data.plannedWorkouts <= 31
+        && data.targetsMet is number && data.targetsMet >= 0 && data.targetsMet <= 500
+        && data.totalTargets is number && data.totalTargets >= 0 && data.totalTargets <= 500
+        && data.currentStreak is number && data.currentStreak >= 0 && data.currentStreak <= 31
+        && data.bestStreak is number && data.bestStreak >= 0 && data.bestStreak <= 31
+        && data.activeDates is list && data.activeDates.size() <= 31
+        && data.exerciseTotals is map && data.exerciseTotals.size() <= 30
+        && data.updatedAt is timestamp;
+    }
+
+    function isChallengeParticipant(challengeId) {
+      return request.auth.uid in get(/databases/$(database)/documents/challenges/$(challengeId)).data.participantIds;
+    }
+
+    function isChallengeParticipantAfter(challengeId) {
+      return request.auth.uid in getAfter(/databases/$(database)/documents/challenges/$(challengeId)).data.participantIds;
+    }
+
+    function isChallengeActiveParticipant(challengeId) {
+      let c = get(/databases/$(database)/documents/challenges/$(challengeId)).data;
+      return c.status == 'active' && request.auth.uid in c.participantIds;
+    }
+
+    // ------------------------------------------------------------------
+    // Hashed Email Directory (Exact lookup only, zero listing)
+    // ------------------------------------------------------------------
+    match /emailDirectory/{emailHash} {
+      allow get: if isEmailVerified() && isValidEmailHash(emailHash);
+      allow list: if false;
+
+      allow create: if isEmailVerified()
+        && isValidEmailHash(emailHash)
+        && isValidEmailDirectoryEntry(incoming(), emailHash)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isEmailVerified()
+        && isValidEmailHash(emailHash)
+        && isValidEmailDirectoryEntry(incoming(), emailHash)
+        && existing().userId == request.auth.uid
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Challenge Invites (Point-lookup preview by invite code, zero listing)
+    // ------------------------------------------------------------------
+    match /challengeInvites/{inviteCode} {
+      allow get: if isEmailVerified() && isValidInviteCode(inviteCode);
+      allow list: if false;
+
+      allow create: if isEmailVerified()
+        && isValidInviteCode(inviteCode)
+        && isValidChallengeInvite(incoming(), inviteCode)
+        && incoming().creatorId == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isEmailVerified()
+        && isValidInviteCode(inviteCode)
+        && isValidChallengeInvite(incoming(), inviteCode)
+        && existing().status in ['pending', 'active']
+        && incoming().id == existing().id
+        && incoming().challengeId == existing().challengeId
+        && incoming().creatorId == existing().creatorId
+        && incoming().creatorName == existing().creatorName
+        && incoming().opponentId == existing().opponentId
+        && incoming().periodType == existing().periodType
+        && incoming().sharedWorkoutName == existing().sharedWorkoutName
+        && incoming().exerciseCount == existing().exerciseCount
+        && incoming().sessionsPerWeek == existing().sessionsPerWeek
+        && incoming().exercises == existing().exercises
+        && (!('weeklyPlan' in existing()) || incoming().weeklyPlan == existing().weeklyPlan)
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Accept pending invite (creator cannot accept own link invite)
+          (
+            existing().status == 'pending'
+            && incoming().status == 'active'
+            && (
+              (existing().opponentId == '' && existing().creatorId != request.auth.uid) ||
+              existing().opponentId == request.auth.uid
+            )
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'startDate', 'endDate', 'updatedAt'])
+          ) ||
+          // Action: Decline or cancel pending invite
+          (
+            existing().status == 'pending'
+            && incoming().status == 'declined'
+            && (existing().creatorId == request.auth.uid || existing().opponentId == request.auth.uid)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          ) ||
+          // Action: Mark active invite finished
+          (
+            existing().status == 'active'
+            && incoming().status == 'finished'
+            && (existing().creatorId == request.auth.uid || existing().opponentId == request.auth.uid || existing().opponentId == '')
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Challenges (1v1 with Shared Workout Snapshot)
+    // ------------------------------------------------------------------
+    match /challenges/{challengeId} {
+      allow get: if isEmailVerified()
+        && isValidId(challengeId)
+        && request.auth.uid in resource.data.participantIds;
+
+      allow list: if isEmailVerified()
+        && request.auth.uid in resource.data.participantIds;
+
+      allow create: if isEmailVerified()
+        && isValidId(challengeId)
+        && isValidChallenge(incoming(), challengeId)
+        && incoming().creatorId == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().inviteMethod == 'link' && incoming().opponentId == '' && incoming().opponentName == '' && incoming().participantIds.size() == 1) ||
+          (incoming().inviteMethod == 'email' && incoming().opponentId != '' && incoming().opponentId != request.auth.uid && incoming().participantIds.size() == 2 && incoming().opponentId in incoming().participantIds)
+        );
+
+      allow update: if isEmailVerified()
+        && isValidId(challengeId)
+        && isValidChallenge(incoming(), challengeId)
+        && existing().status in ['pending', 'active']
+        && incoming().id == existing().id
+        && incoming().creatorId == existing().creatorId
+        && incoming().creatorName == existing().creatorName
+        && incoming().periodType == existing().periodType
+        && incoming().inviteCode == existing().inviteCode
+        && incoming().inviteMethod == existing().inviteMethod
+        && incoming().sharedWorkout == existing().sharedWorkout
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Accept direct email invite
+          (
+            existing().status == 'pending'
+            && existing().inviteMethod == 'email'
+            && existing().opponentId == request.auth.uid
+            && incoming().status == 'active'
+            && incoming().opponentId == existing().opponentId
+            && incoming().participantIds == existing().participantIds
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'startDate', 'endDate', 'opponentName', 'updatedAt'])
+          ) ||
+          // Action: Accept shareable link invite
+          (
+            existing().status == 'pending'
+            && existing().inviteMethod == 'link'
+            && existing().opponentId == ''
+            && existing().creatorId != request.auth.uid
+            && existing().participantIds.size() == 1
+            && incoming().status == 'active'
+            && incoming().opponentId == request.auth.uid
+            && incoming().participantIds.size() == 2
+            && existing().creatorId in incoming().participantIds
+            && request.auth.uid in incoming().participantIds
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'opponentId', 'opponentName', 'participantIds', 'startDate', 'endDate', 'updatedAt'])
+          ) ||
+          // Action: Decline or cancel pending challenge
+          (
+            existing().status == 'pending'
+            && incoming().status == 'declined'
+            && (existing().creatorId == request.auth.uid || existing().opponentId == request.auth.uid)
+            && incoming().opponentId == existing().opponentId
+            && incoming().participantIds == existing().participantIds
+            && incoming().startDate == existing().startDate
+            && incoming().endDate == existing().endDate
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          ) ||
+          // Action: Finish active challenge
+          (
+            existing().status == 'active'
+            && incoming().status == 'finished'
+            && request.auth.uid in existing().participantIds
+            && incoming().opponentId == existing().opponentId
+            && incoming().participantIds == existing().participantIds
+            && incoming().startDate == existing().startDate
+            && incoming().endDate == existing().endDate
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+
+      allow delete: if false;
+
+      // ----------------------------------------------------------------
+      // Shared Workout Sessions (readable by BOTH participants, writable by owner)
+      // ----------------------------------------------------------------
+      match /sessions/{sessionId} {
+        allow get, list: if isEmailVerified()
+          && isValidId(challengeId)
+          && isChallengeParticipant(challengeId);
+
+        allow create: if isEmailVerified()
+          && isValidId(challengeId)
+          && isValidId(sessionId)
+          && isValidChallengeSession(incoming(), challengeId, sessionId)
+          && incoming().userId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isChallengeActiveParticipant(challengeId);
+
+        allow update: if isEmailVerified()
+          && isValidId(challengeId)
+          && isValidId(sessionId)
+          && isValidChallengeSession(incoming(), challengeId, sessionId)
+          && existing().userId == request.auth.uid
+          && incoming().id == existing().id
+          && incoming().challengeId == existing().challengeId
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && isChallengeActiveParticipant(challengeId)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'date', 'status', 'exercises', 'pointsEarned', 'sessionFocus', 'sessionCategory', 'updatedAt']);
+
+        allow delete: if isEmailVerified()
+          && isValidId(challengeId)
+          && isValidId(sessionId)
+          && existing().userId == request.auth.uid
+          && isChallengeActiveParticipant(challengeId);
+      }
+
+      // ----------------------------------------------------------------
+      // Calculated Scoreboard Progress (readable by BOTH participants, writable by owner)
+      // ----------------------------------------------------------------
+      match /progress/{userId} {
+        allow get, list: if isEmailVerified()
+          && isValidId(challengeId)
+          && isChallengeParticipant(challengeId);
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(challengeId)
+          && isValidChallengeProgress(incoming(), challengeId, userId)
+          && incoming().updatedAt == request.time
+          && isChallengeParticipantAfter(challengeId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(challengeId)
+          && isValidChallengeProgress(incoming(), challengeId, userId)
+          && incoming().id == existing().id
+          && incoming().challengeId == existing().challengeId
+          && incoming().userId == existing().userId
+          && incoming().updatedAt == request.time
+          && isChallengeActiveParticipant(challengeId)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'points', 'completedWorkouts', 'partialWorkouts', 'plannedWorkouts', 'targetsMet', 'totalTargets', 'currentStreak', 'bestStreak', 'activeDates', 'exerciseTotals', 'updatedAt']);
+
+        allow delete: if false;
+      }
+    }
+  }
+}
